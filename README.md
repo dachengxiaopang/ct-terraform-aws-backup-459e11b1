@@ -281,6 +281,7 @@ No modules.
 ## Additional Documentation
 
 - **[Data Sources Guide](docs/DATA_SOURCES.md)** - Using AWS Backup data sources to query existing backup resources
+- **[Selection & Rules Logic](docs/SELECTION_AND_RULES.md)** - How rules and selections combine, and how to avoid "configured but silently inert" backups
 - **[Development Guidelines](CLAUDE.md)** - AI-powered validation and development best practices
 - **[Examples](examples/)** - 16+ example configurations for various use cases
 

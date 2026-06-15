@@ -1,3 +1,11 @@
+> [!WARNING]
+> 实际 `main.tf` 用的是 **`selections[*].conditions`（Conditions，AND 语义）**，键为
+> `aws:ResourceTag/Environment`、`aws:ResourceTag/Service`——这是正确写法。
+> 但下文 “Example Usage” 内嵌的代码片段已过时（写成了 `selection_tags`，那是 OR 语义且仅 `STRINGEQUALS`）。
+> 请以 `main.tf` 为准。“Only STRINGEQUALS is supported” 只适用于 `selection_tags`，不适用于 `conditions`。
+> `conditions` 与 `selection_tags` 的 OR/AND 区别详见
+> [docs/SELECTION_AND_RULES.md](../../docs/SELECTION_AND_RULES.md) 第 6 节。
+
 <!-- BEGIN_TF_DOCS -->
 # AWS Backup - Selection by Conditions Example
 

@@ -1,3 +1,11 @@
+> [!WARNING]
+> **多个 `selection_tags` 之间是 OR，不是 AND。** 本例的两个标签
+> (`Environment=prod`、`Backup=true`) 中，资源**只要命中其中一个**就会被纳入备份——
+> 下文 “Tag-Based Selection” 里 “have **both**” 的说法不准确。
+> 若需“两个标签都满足才备份”，请改用 `selection_conditions`（AND 语义）。
+> `selection_tags` 仅支持 `STRINGEQUALS`。详见
+> [docs/SELECTION_AND_RULES.md](../../docs/SELECTION_AND_RULES.md) 第 6 节。
+
 <!-- BEGIN_TF_DOCS -->
 # AWS Backup - Selection by Tags Example
 

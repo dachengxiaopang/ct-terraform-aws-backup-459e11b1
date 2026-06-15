@@ -2,6 +2,13 @@
 
 This example demonstrates how to implement cross-region backup replication using the terraform-aws-backup module for disaster recovery and compliance requirements.
 
+> [!IMPORTANT]
+> **目标区域的 vault 必须预先存在——本模块不会创建它。** `copy_actions.destination_vault_arn`
+> 只是一个引用；写错或目标 vault 不存在时 `terraform apply` 仍会成功，但复制会在备份**运行时静默失败**。
+> 本例的正确做法：用第二个 provider 显式创建 `aws_backup_vault.secondary_vault`（见 `main.tf`），
+> 再把它的 ARN 传给 `copy_actions`。注意 `copy_action` 配置在**规则层**，不在 selection 层。
+> 详见 [docs/SELECTION_AND_RULES.md](../../docs/SELECTION_AND_RULES.md) 第 7 节。
+
 ## Use Case
 
 Cross-region backup replication provides:

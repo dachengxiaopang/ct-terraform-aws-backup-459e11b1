@@ -75,29 +75,31 @@ locals {
     }
   }
 
-  # Security-focused backup selections with specific resource targeting
+  # Security-focused backup selections with specific resource targeting.
+  # NOTE: these are wired into the plan via plans[*].selections below — that is the
+  # only path that actually creates aws_backup_selection resources. (The module's
+  # top-level `backup_selections` variable does NOT create selections outside of an
+  # AWS Organizations policy; see docs/SELECTION_AND_RULES.md.)
+  # Condition keys MUST use the aws:ResourceTag/ prefix; aws:tag/ matches nothing.
+  # The map key is the selection name (plan selections have no `name` attribute).
   backup_selections = {
     production_databases = {
-      name = "production-databases-secure"
-      # Use tag-based selection for better security instead of wildcard ARNs
       resources = ["*"]
       conditions = {
         string_equals = {
-          "aws:tag/Environment"    = var.environment
-          "aws:tag/BackupRequired" = "true"
-          "aws:tag/ResourceType"   = "Database"
+          "aws:ResourceTag/Environment"    = var.environment
+          "aws:ResourceTag/BackupRequired" = "true"
+          "aws:ResourceTag/ResourceType"   = "Database"
         }
       }
     }
     critical_file_systems = {
-      name = "critical-file-systems-secure"
-      # Use tag-based selection for better security
       resources = ["*"]
       conditions = {
         string_equals = {
-          "aws:tag/Environment"  = var.environment
-          "aws:tag/BackupTier"   = "critical"
-          "aws:tag/ResourceType" = "FileSystem"
+          "aws:ResourceTag/Environment"  = var.environment
+          "aws:ResourceTag/BackupTier"   = "critical"
+          "aws:ResourceTag/ResourceType" = "FileSystem"
         }
       }
     }
@@ -119,16 +121,16 @@ module "backup" {
   min_retention_days = var.min_retention_days
   max_retention_days = var.max_retention_days
 
-  # Security-focused backup plans
+  # Security-focused backup plans.
+  # IMPORTANT: selections must live INSIDE the plan (plans[*].selections) to take
+  # effect. A plan with rules but no selections backs up NOTHING.
   plans = {
     secure_backup_plan = {
-      name  = "${var.project_name}-${var.environment}-secure-plan"
-      rules = values(local.backup_rules)
+      name       = "${var.project_name}-${var.environment}-secure-plan"
+      rules      = values(local.backup_rules)
+      selections = local.backup_selections
     }
   }
-
-  # Secure backup selections
-  backup_selections = local.backup_selections
 
   # Security and compliance tags
   tags = local.common_tags

@@ -8,6 +8,12 @@ This example demonstrates security best practices for AWS Backup configuration, 
 - Cross-region backup with proper security controls
 - Comprehensive monitoring and alerting
 
+> [!IMPORTANT]
+> 备份选择必须写在 **plan 的 `selections`** 下（`plans[*].selections`）才会生效。
+> 模块顶层的 `backup_selections` 变量在非 AWS Organizations 场景下**不创建任何 selection**。
+> 本例已据此修正：选择挂在 `plans.secure_backup_plan.selections`，且条件键使用 `aws:ResourceTag/` 前缀。
+> 详见 [docs/SELECTION_AND_RULES.md](../../docs/SELECTION_AND_RULES.md)。
+
 ## Security Features
 
 ### 1. Encryption at Rest
