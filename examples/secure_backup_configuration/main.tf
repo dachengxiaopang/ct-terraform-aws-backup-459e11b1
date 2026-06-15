@@ -124,10 +124,25 @@ module "backup" {
     secure_backup_plan = {
       name  = "${var.project_name}-${var.environment}-secure-plan"
       rules = values(local.backup_rules)
+
+      # IMPORTANT: Selections MUST be defined here inside the plan to create
+      # actual aws_backup_selection resources. The `backup_selections` module
+      # variable does NOT create backup selections — it only feeds into
+      # AWS Organizations policies and VSS validation.
+      selections = {
+        for key, sel in local.backup_selections : key => {
+          resources     = sel.resources
+          not_resources = try(sel.not_resources, [])
+          conditions    = try(sel.conditions, null)
+        }
+      }
     }
   }
 
-  # Secure backup selections
+  # backup_selections is used ONLY for:
+  # 1. AWS Organizations backup policy content (when enable_org_policy = true)
+  # 2. VSS validation (checking if EC2 instances are included)
+  # It does NOT create aws_backup_selection resources on backup plans.
   backup_selections = local.backup_selections
 
   # Security and compliance tags

@@ -41,6 +41,28 @@ resource "aws_backup_vault" "secondary_vault" {
 }
 
 # Primary backup configuration with cross-region replication
+#
+# CROSS-REGION BACKUP — KEY BEHAVIORS:
+#
+# 1. Vault setup: The destination vault must exist in the target region BEFORE
+#    the backup plan references it. This example creates it via
+#    aws_backup_vault.secondary_vault with a separate provider alias.
+#
+# 2. KMS encryption: Both source and destination vaults should use customer-
+#    managed KMS keys for production use. When kms_key_arn is null (as in this
+#    example), AWS uses the default AWS-managed key, which is fine for testing
+#    but not recommended for compliance workloads. See the
+#    secure_backup_configuration example for customer-managed KMS key setup.
+#
+# 3. Lifecycle independence: The copy_action lifecycle is INDEPENDENT of the
+#    source rule lifecycle. Both the source and the copy have their own
+#    cold_storage_after and delete_after timers. Be aware that cold storage
+#    transitions happen independently in each region, which can DOUBLE cold
+#    storage costs.
+#
+# 4. Vault lock: For DR compliance, the secondary vault should also have vault
+#    lock configured. See secure_backup_configuration for vault lock examples.
+#
 module "cross_region_backup" {
   source = "../.."
 

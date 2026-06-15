@@ -133,7 +133,7 @@ variable "plan_name" {
 }
 
 variable "plans" {
-  description = "A map of backup plans to create. Each key is the plan name and each value is a map of plan configuration."
+  description = "A map of backup plans to create. Each plan has its own rules and selections — these are NOT merged with var.rules or var.selections. Selections MUST be defined inside each plan's `selections` map to create actual aws_backup_selection resources (var.backup_selections does not). Rule name field is `name` (not `rule_name`). See SELECTION_LOGIC.md."
   type = map(object({
     name = optional(string)
     rules = list(object({
@@ -439,7 +439,7 @@ variable "selection_tags" {
 
 # Selection
 variable "selections" {
-  description = "A list or map of backup selections. If passing a list, each selection must have a name attribute."
+  description = "A list or map of backup selections attached to the legacy plan (var.plans must be empty). If passing a list, each selection must have a `name` attribute. IMPORTANT: when using tag filters, the key MUST be `selection_tags` (plural, list of objects). Using `selection_tag` (singular) is silently ignored because this variable is typed as `any`. See SELECTION_LOGIC.md for details."
   type        = any
   default     = []
 
@@ -455,6 +455,12 @@ variable "enabled" {
   description = "Change to false to avoid deploying any AWS Backup resources"
   type        = bool
   default     = true
+}
+
+variable "suppress_empty_selection_warning" {
+  description = "Set to true to suppress the precondition error when a backup plan has rules but no selections. Use this for destination-only vaults that receive cross-region or cross-account copies and do not need their own backup selections."
+  type        = bool
+  default     = false
 }
 
 # Windows Backup parameter
@@ -638,7 +644,7 @@ variable "backup_policies" {
 }
 
 variable "backup_selections" {
-  description = "Map of backup selections"
+  description = "Map of backup selections for AWS Organizations backup policies and VSS validation only. IMPORTANT: This variable does NOT create aws_backup_selection resources on any backup plan. To create actual selections, use `plans[*].selections` (multi-plan mode) or `var.selections` / `var.selection_name` (legacy mode). See SELECTION_LOGIC.md."
   type = map(object({
     resources     = optional(list(string))
     not_resources = optional(list(string))

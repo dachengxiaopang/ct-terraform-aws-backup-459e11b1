@@ -53,6 +53,15 @@ locals {
 
   rules = concat(local.rule, var.rules)
 
+  # Detect duplicate rule names after merging var.rule_name (legacy) and var.rules.
+  rule_names           = [for r in local.rules : try(r.name, null)]
+  duplicate_rule_names = [for name in local.rule_names : name if length([for n in local.rule_names : n if n == name]) > 1]
+  has_duplicate_rules  = length(local.duplicate_rule_names) > 0
+
+  # Detect legacy mode with rules but no selections — nothing would be backed up.
+  legacy_has_no_selections = var.selection_name == null && length(try(tolist(var.selections), tomap(var.selections), [])) == 0
+  legacy_plan_without_selections = local.should_create_legacy_plan && local.legacy_has_no_selections
+
   # Selection processing (comprehensive logic for VSS validation)
   selection_resources = flatten([
     # Legacy single selection
@@ -68,6 +77,13 @@ locals {
 
   # Plans processing
   plans_map = var.plans
+
+  # Detect plans that have rules but no selections — nothing would be backed up.
+  plans_without_selections = [
+    for plan_key, plan in var.plans : plan_key
+    if length(plan.rules) > 0 && length(try(plan.selections, {})) == 0
+  ]
+  has_plans_without_selections = length(local.plans_without_selections) > 0
 
   # Lifecycle validations
   lifecycle_validations = alltrue([
@@ -278,6 +294,22 @@ resource "aws_backup_plan" "ab_plan" {
       condition     = local.lifecycle_validations
       error_message = "In one or more rules, cold_storage_after must be less than or equal to delete_after."
     }
+
+    # Detect duplicate rule names after merging var.rule_name (legacy) and var.rules.
+    # Duplicate names cause AWS Backup to create redundant backup jobs silently.
+    # Fix: either use var.rule_name OR var.rules, not both with the same name.
+    precondition {
+      condition     = !local.has_duplicate_rules
+      error_message = "Duplicate rule names detected after merging: ${join(", ", distinct(local.duplicate_rule_names))}. When using both var.rule_name and var.rules, ensure all rule names are unique."
+    }
+
+    # Warn when the legacy plan has rules but no selections — nothing backed up.
+    # Fix: set var.selection_name + var.selection_resources, or var.selections.
+    # Opt-out: set suppress_empty_selection_warning = true for destination-only vaults.
+    precondition {
+      condition     = var.suppress_empty_selection_warning || !local.legacy_plan_without_selections
+      error_message = "This backup plan has rules but no selections defined — nothing will be backed up. Set var.selection_name (with var.selection_resources or var.selection_tags) or var.selections to specify which resources to include. For destination-only vaults, set suppress_empty_selection_warning = true."
+    }
   }
 }
 
@@ -390,6 +422,15 @@ resource "aws_backup_plan" "ab_plans" {
     precondition {
       condition     = !var.windows_vss_backup || (length(local.selection_resources) > 0 && can(regex("(?i).*ec2.*", join(",", local.selection_resources))))
       error_message = "Windows VSS backup is enabled but no EC2 instances are selected for backup. Either disable windows_vss_backup or include EC2 instances in your backup selection."
+    }
+
+    # Warn when plans have rules but no selections — the plan would back up nothing.
+    # Fix: add a `selections` map inside each plan, or use var.selections / var.selection_name.
+    # NOTE: var.backup_selections does NOT create aws_backup_selection resources.
+    # Opt-out: set suppress_empty_selection_warning = true for destination-only vaults.
+    precondition {
+      condition     = var.suppress_empty_selection_warning || !local.has_plans_without_selections
+      error_message = "The following plans have rules but no selections defined — nothing will be backed up: ${join(", ", local.plans_without_selections)}. Add a `selections` map inside each plan to specify which resources to back up. For destination-only vaults, set suppress_empty_selection_warning = true."
     }
   }
 }

@@ -65,7 +65,7 @@ module "aws_backup" {
       name = "daily-backup-plan-${random_string.suffix.result}"
       rules = [
         {
-          rule_name         = "daily_backups"
+          name              = "daily_backups"
           target_vault_name = "backup-restore-testing-vault-${random_string.suffix.result}"
           schedule          = "cron(0 2 ? * * *)" # Daily at 2 AM UTC
           start_window      = 60                  # 1 hour
@@ -81,12 +81,13 @@ module "aws_backup" {
           }
         }
       ]
-      selections = [
-        {
-          name      = "ec2-selection-${random_string.suffix.result}"
+      # selections inside a plan must be a MAP (not a list).
+      # The map key becomes the selection name in the plan_selections resource.
+      selections = {
+        ec2_selection = {
           resources = [aws_instance.example.arn]
         }
-      ]
+      }
     }
   }
 

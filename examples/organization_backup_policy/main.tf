@@ -61,22 +61,30 @@ module "aws_backup_example" {
   ]
 
   # Selection configuration
+  # NOTE: The key MUST be "selection_tags" (plural, list of objects).
+  # Using "selection_tag" (singular) will be silently ignored — the selection
+  # would be created without any tag filters, potentially matching unintended resources.
   selections = [
     {
       name = "critical_systems"
-      selection_tag = {
-        type  = "STRINGEQUALS"
-        key   = "Criticality"
-        value = "high"
-      }
+      # selection_tags is a LIST; multiple tags are ANDed together.
+      selection_tags = [
+        {
+          type  = "STRINGEQUALS"
+          key   = "Criticality"
+          value = "high"
+        }
+      ]
     },
     {
       name = "standard_systems"
-      selection_tag = {
-        type  = "STRINGEQUALS"
-        key   = "Criticality"
-        value = "standard"
-      }
+      selection_tags = [
+        {
+          type  = "STRINGEQUALS"
+          key   = "Criticality"
+          value = "standard"
+        }
+      ]
     }
   ]
 

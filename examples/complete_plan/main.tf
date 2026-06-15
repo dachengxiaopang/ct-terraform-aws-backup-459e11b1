@@ -70,14 +70,22 @@ module "aws_backup_example" {
   ]
 
   # Backup selection configuration
+  # NOTE: The key MUST be "selection_tags" (plural, list of objects).
+  # Using "selection_tag" (singular) will be silently ignored because
+  # var.selections is typed as `any` and the module reads `selection_tags`.
   selections = [
     {
       name = "complete_selection"
-      selection_tag = {
-        type  = "STRINGEQUALS"
-        key   = "Environment"
-        value = "prod"
-      }
+      # selection_tags is a LIST of tag filter objects.
+      # Each object needs: type, key, value.
+      # Multiple tags are ANDed — resources must match ALL tags.
+      selection_tags = [
+        {
+          type  = "STRINGEQUALS"
+          key   = "Environment"
+          value = "prod"
+        }
+      ]
       resources = [
         "arn:aws:dynamodb:us-west-2:123456789012:table/my-table",
         "arn:aws:ec2:us-west-2:123456789012:volume/vol-12345678"

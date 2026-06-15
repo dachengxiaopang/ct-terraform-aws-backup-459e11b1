@@ -40,14 +40,18 @@ module "aws_backup_windows_vss" {
 
   # Additional example with tag-based selection
   # This will select all EC2 instances with the specified tag
+  # NOTE: The key MUST be "selection_tags" (plural, list of objects).
+  # Using "selection_tag" (singular) causes tags to be silently dropped.
   selections = [
     {
       name = "tag_based_selection"
-      selection_tag = {
-        type  = "STRINGEQUALS"
-        key   = "Backup"
-        value = "windows-vss"
-      }
+      selection_tags = [
+        {
+          type  = "STRINGEQUALS"
+          key   = "Backup"
+          value = "windows-vss"
+        }
+      ]
     }
   ]
 

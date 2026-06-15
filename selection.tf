@@ -1,3 +1,38 @@
+# -----------------------------------------------------------------------------
+# SELECTION LOGIC OVERVIEW
+# -----------------------------------------------------------------------------
+# This module has THREE independent aws_backup_selection resources, each tied
+# to a different plan creation pathway. Only one pathway is active at a time.
+#
+# Pathway 1 - ab_selection (legacy single selection):
+#   Activated when: var.selection_name != null AND var.plans is empty
+#   Attaches to:    aws_backup_plan.ab_plan (the legacy plan)
+#   Uses:           var.selection_resources, var.selection_not_resources,
+#                   var.selection_conditions, var.selection_tags
+#
+# Pathway 2 - ab_selections (legacy multiple selections):
+#   Activated when: var.selections is non-empty AND var.plans is empty
+#   Attaches to:    aws_backup_plan.ab_plan (the legacy plan)
+#   Uses:           var.selections (type: any — list or map)
+#   CAUTION:        The key for tag filters MUST be "selection_tags" (plural).
+#                   Using "selection_tag" (singular) is silently ignored.
+#
+# Pathway 3 - plan_selections (multi-plan selections):
+#   Activated when: var.plans has entries with non-empty "selections" maps
+#   Attaches to:    aws_backup_plan.ab_plans[plan_key]
+#   Uses:           var.plans[*].selections
+#
+# IMPORTANT: var.backup_selections does NOT create any aws_backup_selection
+# resource. It is used ONLY for:
+#   1. AWS Organizations backup policy JSON content (organizations.tf)
+#   2. VSS validation — its .resources field is checked for EC2 ARNs (main.tf)
+#
+# TAG + CONDITION INTERACTION (all three pathways):
+#   When both selection_tags AND conditions are specified on the same selection,
+#   AWS Backup ANDs them: a resource must match ALL tags AND ALL conditions
+#   to be included in the backup.
+# -----------------------------------------------------------------------------
+
 resource "aws_backup_selection" "ab_selection" {
   count = var.enabled && var.selection_name != null && length(var.plans) == 0 ? 1 : 0
 

@@ -91,8 +91,13 @@ module "aws_backup_cross_account" {
     }
   ]
 
-  # Selection for resources to backup (can be empty for destination-only vault)
+  # Selection for resources to backup (intentionally empty for destination-only vault).
+  # This vault receives cross-account backup copies — selections are defined in
+  # source accounts' backup plans, not here.
   selections = []
+
+  # Suppress the "no selections" warning — this is intentional for a DR vault.
+  suppress_empty_selection_warning = true
 
   tags = {
     Purpose     = "CrossAccountBackup"
