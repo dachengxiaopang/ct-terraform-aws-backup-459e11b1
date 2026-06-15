@@ -1,0 +1,108 @@
+formatter: markdown
+
+header-from: main.tf
+footer-from: ""
+
+sections:
+  hide: []
+  show: []
+
+content: |-
+  ![Terraform](https://lgallardo.com/images/terraform.jpg)
+
+  # terraform-aws-backup
+
+  Terraform module to create AWS Backup plans. AWS Backup is a fully managed backup service that makes it easy to centralize and automate the back up of data across AWS services (EBS volumes, RDS databases, DynamoDB tables, EFS file systems, and Storage Gateway volumes).
+
+  ## Features
+
+  * Flexible backup plan customization
+  * Comprehensive backup management:
+    - Rules and selections
+    - Copy actions and lifecycle policies
+    - Retention periods and windows
+    - Resource tagging
+  * Advanced capabilities:
+    - IAM role management
+    - Multi-region support
+    - Vault management
+    - Framework integration
+    - Organization policies
+  * Enterprise features:
+    - Notifications system
+    - Audit Manager integration
+    - Cross-account backups
+    - Compliance controls
+
+  ## Usage
+
+  You can use this module to create a simple plan using the module's `rule_*` variables. You can also use the `rules` and `selections` list of maps variables to build a more complete plan by defining several rules and selections at once. For multiple backup plans, you can use the `plans` variable to create several plans with their own rules and selections.
+
+  Check the [examples](/examples/) folder where you can see how to configure backup plans with different selection criteria.
+
+  ### Simple plan
+
+  See [examples/simple_plan/main.tf](examples/simple_plan/main.tf) for a basic backup plan configuration.
+
+  ### Simple plan using variables
+
+  See [examples/simple_plan_using_variables/main.tf](examples/simple_plan_using_variables/main.tf) for a backup plan using variables.
+
+  ### Complete plan
+
+  See [examples/complete_plan/main.tf](examples/complete_plan/main.tf) for a comprehensive backup plan setup.
+
+  ### Multiple backup plans
+
+  See [examples/multiple_plans/main.tf](examples/multiple_plans/main.tf) for managing multiple backup plans.
+
+  ### Simple plan with Logically Air-Gapped Vault
+
+  See [examples/logically_air_gapped_vault/main.tf](examples/logically_air_gapped_vault/main.tf) for a backup plan that uses a logically air-gapped vault, a primary LAG target ARN, and AWS Backup malware scanning settings.
+
+  ### Simple plan using AWS Organizations backup policies
+
+  See [examples/organization_backup_policy/main.tf](examples/organization_backup_policy/main.tf) for organization-wide backup policies.
+
+  ### AWS Backup Audit Manager Framework
+
+  See [examples/simple_audit_framework/main.tf](examples/simple_audit_framework/main.tf) for audit framework configuration.
+
+  {{ .Requirements }}
+
+  {{ .Providers }}
+
+  {{ .Modules }}
+
+  {{ .Resources }}
+
+  {{ .Inputs }}
+
+  {{ .Outputs }}
+
+output:
+  file: README.md
+  mode: inject
+  template: |-
+    <!-- BEGIN_TF_DOCS -->
+    {{ .Content }}
+    <!-- END_TF_DOCS -->
+
+sort:
+  enabled: true
+  by: required
+
+settings:
+  anchor: true
+  color: true
+  default: true
+  description: true
+  escape: true
+  hide-empty: false
+  html: true
+  indent: 2
+  lockfile: true
+  read-comments: true
+  required: true
+  sensitive: true
+  type: true

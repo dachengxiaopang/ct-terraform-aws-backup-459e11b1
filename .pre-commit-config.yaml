@@ -1,0 +1,62 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+
+# Global excludes for temporary and test files - comprehensive patterns
+exclude: '^.*test_formatting\.tf$|^test_.*\.tf$|.*_test\.tf$|.*test_formatting.*|^.*/test_formatting\.tf$'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0  # Updated to latest stable version
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: ['--maxkb=500']  # Set specific file size limit
+      - id: detect-aws-credentials
+        args: ['--allow-missing-credentials']  # Avoid false positives
+      - id: check-yaml  # Added YAML validation
+      - id: check-merge-conflict  # Added merge conflict detection
+      - id: check-json  # Added JSON validation
+      - id: check-toml  # Added TOML validation
+      - id: detect-private-key  # Added private key detection
+      - id: mixed-line-ending
+        args: ['--fix=lf']  # Ensure consistent line endings
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.83.0  # Use more stable version
+    hooks:
+      - id: terraform_fmt
+        args:
+          - --args=-write=false  # Don't write formatted files, just check
+        exclude: '^.*test_formatting\.tf$|.*test_formatting.*|^test_.*\.tf$'
+      - id: terraform_validate
+        args:
+          - --hook-config=--retry-once-with-cleanup=true  # Retry validation with cleanup
+        exclude: '^.*test_formatting\.tf$|.*test_formatting.*|^test_.*\.tf$|^examples/.*|^test/fixtures/.*'
+      - id: terraform_docs
+        args:
+          - --args=--config=.terraform-docs.yml  # Use config file for consistent documentation
+        exclude: '^.*test_formatting\.tf$|.*test_formatting.*|^test_.*\.tf$|^examples/.*|^test/fixtures/.*'
+      - id: terraform_tflint  # Added terraform linter
+        args:
+          - --args=--config=.tflint.hcl
+        exclude: '^.*test_formatting\.tf$|.*test_formatting.*|^test_.*\.tf$|^examples/.*|^test/fixtures/.*'
+# Temporarily disabled terraform_checkov due to missing checkov installation in CI
+      # - id: terraform_checkov  # Added security scanner
+      #   args:
+      #     - --args=--quiet
+      #     - --args=--framework terraform
+      #     - --args=--skip-check CKV_AWS_18  # Skip EBS encryption check for flexibility
+      #     - --args=--skip-check CKV_AWS_144 # Skip backup encryption check for flexibility
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+        exclude: '.*/tests/.*'
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.16.23
+    hooks:
+      - id: typos
+        types: [markdown, text]
+        args: ['--format', 'long', '--config', 'typos.toml']
+        exclude: '^test_.*\.md$|.*test_formatting.*'
